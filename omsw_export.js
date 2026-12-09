@@ -367,6 +367,70 @@ return fetch("https://omsw.spsm.pse.pl/api/schedules/1/cards/elements/export/vis
 });
 }
 
+function Excel() {
+
+const { dateFrom, dateTo } = getNext10Days();
+  
+const d = String(day).padStart(2, "0");
+const m = String(month).padStart(2, "0");
+const y = String(year);
+  
+
+const pdfdate = String(currDay(day, month, year));
+
+const our_body = "{\"filter\":{\"scheduleTabDateFrom\":\"" + dateFrom + "\",\"scheduleTabDateTo\":\"" + dateTo + "\",\"scheduleTabMode\":\"BETWEEN\",\"scheduleTabDay\":null,\"cardNumber\":null,\"cardStatus\":[],\"dateFilterMode\":null,\"dateFrom\":null,\"dateTo\":null,\"odmList\":[{\"id\":\"WA\",\"value\":false},{\"id\":\"RA\",\"value\":false},{\"id\":\"KA\",\"value\":false},{\"id\":\"PO\",\"value\":false},{\"id\":\"BY\",\"value\":false},{\"id\":\"ZAG\",\"value\":false}],\"opcMarker\":[],\"influenceOnExchange\":[],\"operativeManagements\":[],\"inPwk\":[],\"inPwt\":[],\"outageTypes\":[],\"outageKinds\":[],\"voltageProbeRequired\":null,\"scheduleRequired\":null,\"voltageLevels\":[],\"voltageList\":[],\"positiveResultCodes\":[{\"id\":\"PLA\",\"value\":false},{\"id\":\"ZW\",\"value\":false},{\"id\":\"PC\",\"value\":false}],\"otherResultCodes\":[{\"id\":\"NP\",\"value\":false},{\"id\":\"OD\",\"value\":false},{\"id\":\"WYC\",\"value\":false}],\"businessPartner\":[],\"businessPartnerRole\":[],\"planDeCjiOsd\":null,\"showAx\":null,\"showOx\":null,\"separationCC\":null,\"extractAllSubelements\":null,\"cartesianPositiveResultCodes\":null,\"cartesianOtherResultCodes\":[{\"id\":\"NP\",\"value\":false,\"label\":\"\"},{\"id\":\"OD\",\"value\":false,\"label\":\"\"},{\"id\":\"WYC\",\"value\":false,\"label\":\"\"}],\"cardVisibility\":\"NOT_HIDDEN\"},\"sort\":{\"preset\":null,\"fields\":[]}}";
+
+return fetch("https://omsw.spsm.pse.pl/api/schedules/1/cards/elements/export/xlsx", {
+  "headers": {
+    "accept": "application/json, text/plain, */*",
+    "accept-language": "pl",
+    "Authorization": "Bearer " + getToken(),
+    "cache-control": "no-cache",
+    "content-type": "application/json",
+    "pragma": "no-cache",
+    "request-id": "d5f98db7-4cc6-486b-9792-b8097e44a31c"
+  },
+  "referrer": "https://omsw.spsm.pse.pl/schedules/1",
+  "body":  our_body,
+  "method": "POST",
+  "mode": "cors",
+  "credentials": "include"
+})
+.then(res => {
+  console.log("STATUS:", res.status);
+  if (!res.ok) {
+    throw new Error("HTTP error " + res.status);
+  }
+  return res.blob();
+})
+.then(blob => {
+  const url = URL.createObjectURL(blob);
+
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = getExportFileName2();
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+});
+}
+
+function getNext10Days() {
+
+  const from = new Date();
+  from.setDate(from.getDate() + 1);
+  from.setHours(0, 0, 0, 0);
+
+  const to = new Date();
+  to.setDate(to.getDate() + 9);
+  to.setHours(23, 59, 59, 999);
+
+  return {
+    dateFrom: from.toISOString(),
+    dateTo: to.toISOString()
+  };
+}
+
 
 function shiftDateFromToday(offset) {
   const d = new Date();
@@ -680,6 +744,21 @@ function getExportFileName() {
   return `${date}_${time}_OPC_0_PL.xlsx`;
 }
 
+function getExportFileName2() {
+  const now = new Date();
+
+  const date =
+    now.getFullYear() +
+    String(now.getMonth() + 1).padStart(2, "0") +
+    String(now.getDate()).padStart(2, "0");
+
+  const time =
+    String(now.getHours()).padStart(2, "0") +
+    String(now.getMinutes()).padStart(2, "0");
+
+  return `${date}_${time}_wyl_el.xlsx`;
+}
+
 
 async function OPCtyg(){
 
@@ -814,6 +893,7 @@ function help() {
       <button id="koniec">Na koniec dnia</button>
       <button id="tygodniowka">Tygodniówka</button>
       <button id="OPC_tyg">Plik OPC tygodniowy</button>
+      <button id="Excel_OMSW">Plik Excel wyłączeń</button>
     </div>
 
     <div id="status" style="margin-top:8px; font-size:12px;"></div>
@@ -964,6 +1044,9 @@ function help() {
     };
       document.getElementById("do_zgod").onclick = () => {
       wylaczane(Number(document.getElementById("day").value),Number(document.getElementById("month").value),Number(document.getElementById("year").value));
+    };
+    document.getElementById("Excel_OMSW").onclick = () => {
+      Excel();
     };
     
   }
